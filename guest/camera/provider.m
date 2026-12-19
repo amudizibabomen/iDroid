@@ -383,6 +383,15 @@ static int stream_copy(CFTypeRef o, CFStringRef k, CFAllocatorRef a,
   return *out ? 0 : -12784;
 }
 static int set(CFTypeRef o, CFStringRef k, CFTypeRef v) {
+  @synchronized ([NSProcessInfo processInfo]) {
+    static NSMutableSet *seen;
+    if (!seen) seen = [[NSMutableSet alloc] init];
+    if (k && ![seen containsObject:(NSString *)k]) {
+      [seen addObject:(NSString *)k];
+      fprintf(stderr, "x200-camera-property %s type=%lu\n", [(NSString *)k UTF8String],
+              v ? (unsigned long)CFGetTypeID(v) : 0);
+    }
+  }
   // Capture the native control names before implementing the bridge protocol.
   // No image buffers or object descriptions are included.
   if (k) {
