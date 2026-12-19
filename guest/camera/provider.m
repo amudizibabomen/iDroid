@@ -383,6 +383,20 @@ static int stream_copy(CFTypeRef o, CFStringRef k, CFAllocatorRef a,
   return *out ? 0 : -12784;
 }
 static int set(CFTypeRef o, CFStringRef k, CFTypeRef v) {
+  // Capture the native control names before implementing the bridge protocol.
+  // No image buffers or object descriptions are included.
+  if (k) {
+    NSString *key = (NSString *)k;
+    if ([key rangeOfString:@"zoom" options:NSCaseInsensitiveSearch].location != NSNotFound ||
+        [key rangeOfString:@"crop" options:NSCaseInsensitiveSearch].location != NSNotFound ||
+        [key rangeOfString:@"fov" options:NSCaseInsensitiveSearch].location != NSNotFound) {
+      if (v && CFGetTypeID(v) == CFNumberGetTypeID())
+        fprintf(stderr, "x200-camera-control %s %.9g\n", key.UTF8String, [(NSNumber *)v doubleValue]);
+      else
+        fprintf(stderr, "x200-camera-control %s type=%lu\n", key.UTF8String,
+                v ? (unsigned long)CFGetTypeID(v) : 0);
+    }
+  }
   if (CFEqual(k, CFSTR("FormatIndex")))
     return [(NSNumber *)v intValue] == 0 ? 0 : -12784;
   struct StreamState *state = CMBaseObjectGetDerivedStorage(o);
@@ -838,3 +852,4 @@ int ISPCaptureDeviceCreate(CFAllocatorRef alloc, CFTypeRef deviceID,
   fprintf(stderr, "camera-provider create %d\n", err);
   return err;
 }
+
