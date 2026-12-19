@@ -1,0 +1,37 @@
+name: X200 native camera provider
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [x200-native-camera]
+    paths:
+      - guest/camera/**
+      - scripts/build-camera.sh
+      - .github/workflows/native-camera-build.yml
+
+permissions:
+  contents: read
+
+jobs:
+  camera:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify SDK and build
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          sh scripts/build-camera.sh
+          codesign --verify --verbose=2 build/camera/ISP.mediacapture
+          file build/camera/ISP.mediacapture
+          shasum -a 256 build/camera/ISP.mediacapture > build/camera/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: x200-camera-provider
+          path: |
+            build/camera/ISP.mediacapture
+            build/camera/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+
